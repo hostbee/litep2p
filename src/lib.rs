@@ -165,11 +165,7 @@ impl Litep2p {
         } else {
             (Default::default(), Default::default())
         };
-        let resolver = Arc::new(
-            TokioResolver::builder_with_config(resolver_config, TokioConnectionProvider::default())
-                .with_options(resolver_opts)
-                .build(),
-        );
+        let resolver = Arc::new(TokioResolver::tokio(resolver_config, resolver_opts));
 
         let supported_transports = Self::supported_transports(&litep2p_config);
         let (mut transport_manager, transport_handle) = TransportManager::new(
@@ -510,18 +506,21 @@ impl Litep2p {
     pub async fn next_event(&mut self) -> Option<Litep2pEvent> {
         loop {
             match self.transport_manager.next().await? {
-                TransportEvent::ConnectionEstablished { peer, endpoint, .. } =>
-                    return Some(Litep2pEvent::ConnectionEstablished { peer, endpoint }),
+                TransportEvent::ConnectionEstablished { peer, endpoint, .. } => {
+                    return Some(Litep2pEvent::ConnectionEstablished { peer, endpoint })
+                }
                 TransportEvent::ConnectionClosed {
                     peer,
                     connection_id,
-                } =>
+                } => {
                     return Some(Litep2pEvent::ConnectionClosed {
                         peer,
                         connection_id,
-                    }),
-                TransportEvent::DialFailure { address, error, .. } =>
-                    return Some(Litep2pEvent::DialFailure { address, error }),
+                    })
+                }
+                TransportEvent::DialFailure { address, error, .. } => {
+                    return Some(Litep2pEvent::DialFailure { address, error })
+                }
 
                 TransportEvent::OpenFailure { errors, .. } => {
                     return Some(Litep2pEvent::ListDialFailures { errors });
